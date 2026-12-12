@@ -57,6 +57,18 @@ defmodule LLMProxy.Providers.OpenAICodexTest do
     assert opts[:receive_timeout] == :infinity
   end
 
+  test "proxied Codex streams use SSE through the proxy, since the WebSocket client cannot" do
+    Application.put_env(:llm_proxy, :outbound_proxy, "http://squid:3128")
+    on_exit(fn -> Application.delete_env(:llm_proxy, :outbound_proxy) end)
+
+    opts = OpenAICodex.req_llm_opts(%{token: account_token("acct_123")}, true)
+
+    assert opts[:provider_options][:openai_stream_transport] == :sse
+    refute Keyword.has_key?(opts, :connect_timeout)
+
+    assert opts[:req_http_options][:finch][:conn_opts][:proxy] == {:http, "squid", 3128, []}
+  end
+
   test "forwards stable cache identity scoped to the API key for both protocols" do
     token = %{token: account_token("acct_cache")}
 

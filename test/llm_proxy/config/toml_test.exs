@@ -183,6 +183,36 @@ defmodule LLMProxy.Config.TOMLTest do
     end
   end
 
+  test "decodes the outbound proxy and rejects credentials in it" do
+    assert {:ok, config} =
+             TOML.decode("""
+             [routing]
+             outbound_proxy = "http://squid:3128"
+             outbound_no_proxy = ["localhost", ".internal.example"]
+             """)
+
+    assert config[:llm_proxy][:outbound_proxy] == "http://squid:3128"
+    assert config[:llm_proxy][:outbound_no_proxy] == ["localhost", ".internal.example"]
+
+    assert {:ok, config} =
+             TOML.decode(~s([routing]\noutbound_proxy = false\noutbound_no_proxy = "localhost"))
+
+    assert config[:llm_proxy][:outbound_proxy] == false
+    assert config[:llm_proxy][:outbound_no_proxy] == "localhost"
+
+    assert_raise ArgumentError, ~r/must not contain credentials/, fn ->
+      TOML.decode(~s([routing]\noutbound_proxy = "http://user:secret@squid:3128"))
+    end
+
+    assert_raise ArgumentError, ~r/outbound_proxy must be a proxy URL or false/, fn ->
+      TOML.decode("[routing]\noutbound_proxy = true")
+    end
+
+    assert_raise ArgumentError, ~r/outbound_no_proxy must be a string or an array/, fn ->
+      TOML.decode("[routing]\noutbound_no_proxy = [1]")
+    end
+  end
+
   test "rejects unknown sections and invalid standalone values" do
     assert_raise ArgumentError, ~r/top-level contains unsupported configuration keys/, fn ->
       TOML.decode("[unknown]\nvalue = 1")

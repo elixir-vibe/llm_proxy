@@ -18,7 +18,7 @@ defmodule LLMProxy.Config.TOML do
   @top_level_keys ~w(catalog models provider_tokens provider_usage providers routing server storage telemetry)
   @server_keys ~w(body_limit_bytes port public_url rpc_socket)
   @storage_keys ~w(database quackdb_endpoint quackdb_uri)
-  @routing_keys ~w(max_retries provider_connect_timeout_ms replay_policy)
+  @routing_keys ~w(max_retries outbound_no_proxy outbound_proxy provider_connect_timeout_ms replay_policy)
   @provider_token_keys ~w(allow_plaintext selection_strategy)
   @provider_usage_keys ~w(auto_refresh refresh_interval_ms request_timeout_ms stale_after_ms)
   @telemetry_keys ~w(otlp_endpoint)
@@ -145,9 +145,42 @@ defmodule LLMProxy.Config.TOML do
       :provider_connect_timeout_ms,
       positive_integer(routing, "provider_connect_timeout_ms")
     )
+    |> put_if_not_nil(:outbound_proxy, outbound_proxy(routing["outbound_proxy"]))
+    |> put_if_not_nil(:outbound_no_proxy, outbound_no_proxy(routing["outbound_no_proxy"]))
   end
 
   defp routing(_routing), do: raise(ArgumentError, "routing must be a TOML table")
+
+  defp outbound_proxy(nil), do: nil
+  defp outbound_proxy(false), do: false
+
+  defp outbound_proxy(url) when is_binary(url) and url != "" do
+    if String.contains?(url, "@") do
+      raise ArgumentError,
+            "routing.outbound_proxy must not contain credentials; set HTTPS_PROXY instead"
+    end
+
+    url
+  end
+
+  defp outbound_proxy(_url) do
+    raise ArgumentError, "routing.outbound_proxy must be a proxy URL or false"
+  end
+
+  defp outbound_no_proxy(nil), do: nil
+  defp outbound_no_proxy(hosts) when is_binary(hosts), do: hosts
+
+  defp outbound_no_proxy(hosts) when is_list(hosts) do
+    if Enum.all?(hosts, &is_binary/1) do
+      hosts
+    else
+      raise ArgumentError, "routing.outbound_no_proxy must be a string or an array of strings"
+    end
+  end
+
+  defp outbound_no_proxy(_hosts) do
+    raise ArgumentError, "routing.outbound_no_proxy must be a string or an array of strings"
+  end
 
   defp replay_policy(nil), do: nil
   defp replay_policy("safe_only"), do: :safe_only
