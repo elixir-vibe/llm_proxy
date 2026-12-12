@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- The bundled migrations run on PostgreSQL and other databases besides SQLite and QuackDB. `20260726000001_widen_token_counters` stopped with a `CaseClauseError` on them; it now widens the API key token counters to `bigint` there too (#34).
+
 ## 0.3.1 - 2026-10-23
 
 ### Security
