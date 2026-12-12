@@ -23,7 +23,7 @@ defmodule LLMProxy.Providers.OpenAICompatible do
       req = request(token, opts)
       body = Map.put(body, "stream", true)
 
-      case Req.post(req, json: body, into: :self) do
+      case HTTP.stream_post(req, body) do
         {:ok, %{status: 200} = response} ->
           stream =
             response.body
