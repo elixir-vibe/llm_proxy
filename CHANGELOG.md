@@ -6,6 +6,7 @@
 
 - Streaming requests through the built-in Anthropic and OpenAI-compatible providers work again. They failed with a 502 after the upstream had already answered, because the heartbeat worker read a response body that only the requesting process may read; clients that retried were billed by the provider for each attempt without the usage being recorded (#35).
 - When a streaming request gets an error status, the error returned to the client carries the provider's message, and rate limits are classified from the provider's error body, instead of a generic "Upstream provider request failed".
+- The bundled migrations run on PostgreSQL and other databases besides SQLite and QuackDB. `20260726000001_widen_token_counters` stopped with a `CaseClauseError` on them; it now widens the API key token counters to `bigint` there too (#34).
 
 ## 0.3.1 - 2026-10-23
 
