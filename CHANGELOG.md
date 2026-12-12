@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- Update llm_db to 2026.11.6 for current model metadata and pricing, and ReqLLM to 1.32.0, which it requires. llm_db 2026.12 needs a ReqLLM release that allows it.
+
 ## 0.3.1 - 2026-10-23
 
 ### Security
