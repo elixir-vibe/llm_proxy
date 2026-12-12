@@ -11,6 +11,7 @@ defmodule LLMProxy.Providers.OpenAICodex do
 
   @behaviour LLMProxy.Providers.Behaviour
 
+  alias LLMProxy.HTTP.Proxy, as: HTTPProxy
   alias LLMProxy.Protocol.Request
   alias LLMProxy.Providers.OpenAICodex.{Events, OAuth, ToolSchema}
   alias LLMProxy.Providers.ReqLLM.ErrorProjection
@@ -19,6 +20,8 @@ defmodule LLMProxy.Providers.OpenAICodex do
   alias LLMProxy.TokenPool.Server, as: TokenPool
   alias LLMProxy.Usage
   alias ReqLLM.Providers.OpenAICodex, as: ReqLLMOpenAICodex
+
+  @codex_url "https://chatgpt.com/backend-api"
 
   @impl true
   def name, do: "openai-codex"
@@ -144,6 +147,9 @@ defmodule LLMProxy.Providers.OpenAICodex do
 
   @doc false
   def req_llm_opts(token, stream?) do
+    # The WebSocket client cannot use an HTTP proxy, so proxied streams use SSE.
+    websocket? = stream? and not HTTPProxy.proxied?(@codex_url)
+
     provider_options =
       [
         auth_mode: :oauth,
@@ -151,18 +157,20 @@ defmodule LLMProxy.Providers.OpenAICodex do
         codex_originator: "pi"
       ]
       |> maybe_put(:chatgpt_account_id, ReqLLMOpenAICodex.account_id_from_token(token.token))
-      |> maybe_put(:openai_stream_transport, if(stream?, do: :websocket, else: :sse))
+      |> maybe_put(:openai_stream_transport, if(websocket?, do: :websocket, else: :sse))
 
     timeout = LLMProxy.Config.provider_connect_timeout_ms()
 
     transport_opts =
-      if stream? do
+      if websocket? do
         [connect_timeout: timeout]
       else
         [
-          req_http_options: [
-            finch: [conn_opts: [transport_opts: [timeout: timeout]], pool_timeout: timeout]
-          ]
+          req_http_options:
+            HTTPProxy.put_req_options(
+              [finch: [conn_opts: [transport_opts: [timeout: timeout]], pool_timeout: timeout]],
+              @codex_url
+            )
         ]
       end
 
@@ -209,6 +217,7 @@ defmodule LLMProxy.Providers.OpenAICodex do
   defp generate(%LLMProxy.Protocol.Request{} = request, token, user_id, stream?: true) do
     model_spec = "openai_codex:#{request.model}"
     context = %ReqLLM.Context{messages: request.messages}
+    :ok = HTTPProxy.prepare_req_llm_stream(@codex_url)
 
     case ReqLLM.stream_text(model_spec, context, generation_opts(request, token, user_id, true)) do
       {:ok, response} -> {:ok, response}

@@ -5,6 +5,8 @@ defmodule LLMProxy.HTTP do
 
   import Plug.Conn
 
+  alias LLMProxy.HTTP.Proxy
+
   def request_meta(conn, request_id, route) do
     %{method: conn.method, path: conn.request_path, request_id: request_id, route: route}
   end
@@ -17,6 +19,7 @@ defmodule LLMProxy.HTTP do
 
   def new(opts) do
     opts
+    |> Proxy.put_req_options(opts[:url])
     |> maybe_put_test_plug()
     |> Req.new()
     |> OpentelemetryReq.attach()

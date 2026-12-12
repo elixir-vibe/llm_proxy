@@ -7,9 +7,15 @@ defmodule LLMProxy.Providers.OpenAICodex.OAuth do
   converts it into typed data and atom-keyed storage updates.
   """
 
+  alias LLMProxy.HTTP.Proxy, as: HTTPProxy
   alias LLMProxy.Provider.Credential
   alias LLMProxy.Provider.TokenCodec
   alias LLMProxy.Schemas.ProviderToken
+
+  @token_url "https://auth.openai.com/oauth/token"
+
+  @doc "OpenAI's OAuth token endpoint, used to exchange and refresh Codex tokens."
+  def token_url, do: @token_url
 
   defmodule RefreshResponse do
     @moduledoc """
@@ -83,11 +89,18 @@ defmodule LLMProxy.Providers.OpenAICodex.OAuth do
   defp refreshable_expired?(_token), do: false
 
   defp refresh(%Credential{} = token, refresh_fun) do
-    with {:ok, refreshed} <- refresh_fun.(refresh_request(token), []),
+    with {:ok, refreshed} <- refresh_fun.(refresh_request(token), refresh_options()),
          {:ok, credentials} <- from_refresh_response(refreshed),
          {:ok, stored} <-
            LLMProxy.Storage.update_token_oauth(token.id, storage_attrs(credentials)) do
       TokenCodec.for_provider(stored)
+    end
+  end
+
+  defp refresh_options do
+    case HTTPProxy.put_req_options([], @token_url) do
+      [] -> []
+      http_options -> [oauth_http_options: http_options]
     end
   end
 

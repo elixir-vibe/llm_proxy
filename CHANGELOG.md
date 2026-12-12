@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Provider traffic can go through an HTTP proxy, for gateways whose outbound traffic must pass an egress proxy. Set `outbound_proxy` (TOML: `routing.outbound_proxy`), or let LLMProxy use `HTTPS_PROXY` and `HTTP_PROXY`; `outbound_no_proxy` or `NO_PROXY` lists hosts that connect directly. It covers the built-in providers, ReqLLM-backed providers, provider usage polling and OpenAI Codex OAuth. Proxied OpenAI Codex streams use server-sent events instead of a WebSocket, which cannot use a proxy (#36).
+
 ### Fixed
 
 - Streaming requests through the built-in Anthropic and OpenAI-compatible providers work again. They failed with a 502 after the upstream had already answered, because the heartbeat worker read a response body that only the requesting process may read; clients that retried were billed by the provider for each attempt without the usage being recorded (#35).

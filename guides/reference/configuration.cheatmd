@@ -85,6 +85,28 @@ config :llm_proxy, provider_receive_timeout_ms: :timer.minutes(10)
 
 Provider transport timeout and standalone Cowboy idle ceiling. Default: 10 minutes.
 
+### Outbound Proxy
+
+```elixir
+config :llm_proxy,
+  outbound_proxy: "http://proxy.internal:3128",
+  outbound_no_proxy: ["localhost", ".internal.example"]
+```
+
+Sends provider traffic through an HTTP proxy: HTTPS requests are tunnelled with `CONNECT`, plain HTTP requests are forwarded. Credentials in the URL are sent as `Proxy-Authorization`. Without `outbound_proxy`, LLMProxy uses `HTTPS_PROXY` for HTTPS requests and `HTTP_PROXY` for HTTP requests, in upper or lower case; `outbound_proxy: false` ignores them.
+
+Hosts in `outbound_no_proxy`, or in `NO_PROXY` when it is not set, connect directly. `*` matches every host, `example.com` and `.example.com` match the host and its subdomains, and other entries must match exactly. Ports in entries are ignored and address ranges are not supported.
+
+OpenAI Codex streams over a WebSocket, which cannot use a proxy, so proxied Codex streams use server-sent events.
+
+Standalone TOML, where the URL must not contain credentials (use `HTTPS_PROXY` for those):
+
+```toml
+[routing]
+outbound_proxy = "http://proxy.internal:3128"
+outbound_no_proxy = ["localhost", ".internal.example"]
+```
+
 ### Provider Cooldowns
 
 ```elixir
@@ -506,6 +528,8 @@ quackdb_endpoint = "quack:localhost:9494"
 max_retries = 1
 replay_policy = "safe_only"
 provider_connect_timeout_ms = 10000
+outbound_proxy = "http://proxy.internal:3128"
+outbound_no_proxy = ["localhost"]
 token_selection_strategy = "affinity"
 ```
 
