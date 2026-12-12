@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- Streaming requests through the built-in Anthropic and OpenAI-compatible providers work again. They failed with a 502 after the upstream had already answered, because the heartbeat worker read a response body that only the requesting process may read; clients that retried were billed by the provider for each attempt without the usage being recorded (#35).
+- When a streaming request gets an error status, the error returned to the client carries the provider's message, and rate limits are classified from the provider's error body, instead of a generic "Upstream provider request failed".
+
 ## 0.3.1 - 2026-10-23
 
 ### Security
