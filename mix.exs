@@ -2,7 +2,7 @@ defmodule LLMProxy.MixProject do
   use Mix.Project
 
   @source_url "https://github.com/elixir-vibe/llm_proxy"
-  @version "0.3.1"
+  @version "0.4.0"
 
   def project do
     [
@@ -148,9 +148,9 @@ defmodule LLMProxy.MixProject do
       {:ecto_sql, "~> 3.13"},
       {:ecto_sqlite3, "~> 0.17", optional: true},
       {:quackdb, "~> 0.5.20"},
-      {:req_llm, "~> 1.29"},
+      {:req_llm, "~> 1.32"},
       {:req, "~> 0.7"},
-      {:llm_db, "~> 2026.9", runtime: false},
+      {:llm_db, "~> 2026.11", runtime: false},
       {:dotenvy, "~> 1.1"},
       {:toml, "~> 0.7"},
       {:jason, "~> 1.4"},

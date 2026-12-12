@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-12
 
 ### Added
 
@@ -8,7 +8,7 @@
 
 ### Changed
 
-- Update llm_db to 2026.11.6 for current model metadata and pricing, and ReqLLM to 1.32.0, which it requires. llm_db 2026.12 needs a ReqLLM release that allows it.
+- Require llm_db 2026.11 for current model metadata and pricing, and ReqLLM 1.32, which it requires. ReqLLM 1.32 also brings Finch 0.24, which proxied ReqLLM streams need.
 
 ### Fixed
 
