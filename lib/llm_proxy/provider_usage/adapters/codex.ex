@@ -3,6 +3,7 @@ defmodule LLMProxy.ProviderUsage.Adapters.Codex do
 
   @behaviour LLMProxy.ProviderUsage.Adapter
 
+  alias LLMProxy.HTTP.Proxy, as: HTTPProxy
   alias LLMProxy.Provider.Credential
   alias LLMProxy.Providers.OpenAICodex
   alias LLMProxy.ProviderUsage.Adapter
@@ -72,13 +73,17 @@ defmodule LLMProxy.ProviderUsage.Adapters.Codex do
       timeout = LLMProxy.Config.provider_usage_request_timeout_ms()
 
       ReqLLMOpenAICodex.refresh_oauth_credentials(credentials,
-        oauth_http_options: [
-          connect_options: [timeout: timeout],
-          receive_timeout: timeout,
-          pool_timeout: timeout,
-          retry: false,
-          redirect: false
-        ]
+        oauth_http_options:
+          HTTPProxy.put_req_options(
+            [
+              connect_options: [timeout: timeout],
+              receive_timeout: timeout,
+              pool_timeout: timeout,
+              retry: false,
+              redirect: false
+            ],
+            OpenAICodex.OAuth.token_url()
+          )
       )
     end
 

@@ -11,6 +11,7 @@ defmodule LLMProxy.Providers.ReqLLM do
   @behaviour LLMProxy.Providers.Behaviour
 
   alias Elixir.ReqLLM.{Context, StreamResponse, Tool}
+  alias LLMProxy.HTTP.Proxy, as: HTTPProxy
   alias LLMProxy.Protocol.Request
   alias LLMProxy.Providers.{Attempt, Result}
   alias LLMProxy.Providers.ReqLLM.{ErrorProjection, Projection}
@@ -67,6 +68,7 @@ defmodule LLMProxy.Providers.ReqLLM do
 
   defp stream_with_token(body, attempt, token) do
     with {:ok, model, context, opts} <- request(attempt, token, body),
+         :ok <- HTTPProxy.prepare_req_llm_stream(model.base_url),
          {:ok, response} <- ReqLLM.Generation.stream_text(model, context, opts) do
       stream =
         response
@@ -121,7 +123,7 @@ defmodule LLMProxy.Providers.ReqLLM do
           base_url: base_url,
           receive_timeout: LLMProxy.Config.provider_receive_timeout_ms()
         ]
-        |> Keyword.merge(configured_req_options(provider_name))
+        |> Keyword.merge(configured_req_options(provider_name, base_url))
         |> Keyword.merge(body_options(body))
 
       {:ok, model, %Context{messages: messages}, opts}
@@ -151,7 +153,7 @@ defmodule LLMProxy.Providers.ReqLLM do
     end
   end
 
-  defp configured_req_options(provider_name) do
+  defp configured_req_options(provider_name, base_url) do
     options =
       case LLMProxy.Config.provider_value(provider_name, :req_http_options) do
         options when is_list(options) -> options
@@ -161,12 +163,13 @@ defmodule LLMProxy.Providers.ReqLLM do
 
     [
       req_http_options:
-        Keyword.update(
-          options,
+        options
+        |> Keyword.update(
           :plugins,
           [LLMProxy.Providers.ReqLLM.RetryHeaders],
           &(&1 ++ [LLMProxy.Providers.ReqLLM.RetryHeaders])
         )
+        |> HTTPProxy.put_req_options(base_url)
     ]
   end
 

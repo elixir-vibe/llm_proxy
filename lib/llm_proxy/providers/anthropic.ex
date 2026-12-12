@@ -91,11 +91,10 @@ defmodule LLMProxy.Providers.Anthropic do
       HTTP.new(
         url: "#{base_url(token)}/messages",
         headers: headers(token),
-        into: :self,
         receive_timeout: LLMProxy.Config.provider_receive_timeout_ms()
       )
 
-    case Req.post(req, json: body) do
+    case HTTP.stream_post(req, body) do
       {:ok, %{status: 200} = resp} ->
         stream =
           resp.body

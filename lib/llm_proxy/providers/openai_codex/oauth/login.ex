@@ -7,6 +7,7 @@ defmodule LLMProxy.Providers.OpenAICodex.OAuth.Login do
   into `LLMProxy.Providers.OpenAICodex.OAuth` credentials for storage.
   """
 
+  alias LLMProxy.HTTP.Proxy, as: HTTPProxy
   alias LLMProxy.Providers.OpenAICodex.OAuth
 
   defmodule TokenResponse do
@@ -61,7 +62,6 @@ defmodule LLMProxy.Providers.OpenAICodex.OAuth.Login do
 
   @client_id "app_EMoamEEZ73f0CkXaXp7hrann"
   @authorize_url "https://auth.openai.com/oauth/authorize"
-  @token_url "https://auth.openai.com/oauth/token"
   @redirect_uri "http://localhost:1455/auth/callback"
   @scope "openid profile email offline_access"
   @type post_fun :: (String.t(), keyword() -> {:ok, Req.Response.t()} | {:error, term()})
@@ -163,10 +163,13 @@ defmodule LLMProxy.Providers.OpenAICodex.OAuth.Login do
   end
 
   defp post_token(body, post_fun) do
-    case post_fun.(@token_url,
-           headers: [{"content-type", "application/x-www-form-urlencoded"}],
-           body: body
-         ) do
+    opts =
+      HTTPProxy.put_req_options(
+        [headers: [{"content-type", "application/x-www-form-urlencoded"}], body: body],
+        OAuth.token_url()
+      )
+
+    case post_fun.(OAuth.token_url(), opts) do
       {:ok, %{status: status, body: body}} when status in 200..299 -> parse_token_response(body)
       {:ok, response} -> {:error, {:http_error, response.status, response.body}}
       {:error, reason} -> {:error, reason}

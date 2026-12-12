@@ -2,9 +2,19 @@
 
 ## Unreleased
 
+### Added
+
+- Provider traffic can go through an HTTP proxy, for gateways whose outbound traffic must pass an egress proxy. Set `outbound_proxy` (TOML: `routing.outbound_proxy`), or let LLMProxy use `HTTPS_PROXY` and `HTTP_PROXY`; `outbound_no_proxy` or `NO_PROXY` lists hosts that connect directly. It covers the built-in providers, ReqLLM-backed providers, provider usage polling and OpenAI Codex OAuth. Proxied OpenAI Codex streams use server-sent events instead of a WebSocket, which cannot use a proxy (#36).
+
 ### Changed
 
 - Update llm_db to 2026.11.6 for current model metadata and pricing, and ReqLLM to 1.32.0, which it requires. llm_db 2026.12 needs a ReqLLM release that allows it.
+
+### Fixed
+
+- Streaming requests through the built-in Anthropic and OpenAI-compatible providers work again. They failed with a 502 after the upstream had already answered, because the heartbeat worker read a response body that only the requesting process may read; clients that retried were billed by the provider for each attempt without the usage being recorded (#35).
+- When a streaming request gets an error status, the error returned to the client carries the provider's message, and rate limits are classified from the provider's error body, instead of a generic "Upstream provider request failed".
+- The bundled migrations run on PostgreSQL and other databases besides SQLite and QuackDB. `20260726000001_widen_token_counters` stopped with a `CaseClauseError` on them; it now widens the API key token counters to `bigint` there too (#34).
 
 ## 0.3.1 - 2026-10-23
 
